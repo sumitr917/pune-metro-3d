@@ -79,6 +79,14 @@ export class HUD {
     $('ind-eb').classList.toggle('on', P.eb);
     $('ind-door').classList.toggle('on', !P.doorsClosed);
     $('ind-ovs').classList.toggle('on', P.atp.warn);
+    // touch buttons mirror the train state
+    const eb = $('tb-eb');
+    if (eb) {
+      $('tb-ato').classList.toggle('on', P.ato);
+      $('tb-door').classList.toggle('on', !P.doorsClosed);
+      eb.classList.toggle('reset', P.eb);
+      eb.firstChild.textContent = P.eb ? 'RESET' : 'EMERG';
+    }
     $('pax').textContent = P.pax;
     // station strip progress
     r.stations.forEach((st, i) => {

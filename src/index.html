@@ -2,12 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#06090d">
 <title>Pune Metro 3D · पुणे मेट्रो</title>
 <style>
   :root { --line: #00a3e0; --txt: #eef2f6; --mut: #93a1af; --ok: #35d07f; --warn: #ffb020; --bad: #ff4a3d; --glass: rgba(12,16,22,0.62); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--txt); font-family: 'Segoe UI', 'Nirmala UI', Arial, sans-serif; user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--txt); font-family: 'Segoe UI', 'Nirmala UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+  #app canvas { touch-action: none; }
   #app canvas { display: block; }
   .dev { font-family: 'Nirmala UI', 'Mangal', sans-serif; }
   button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 18px; background: #24303c; color: var(--txt); }
@@ -17,20 +21,20 @@
   .screen { position: fixed; inset: 0; display: none; z-index: 20; }
 
   /* menu */
-  #menu { display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: 24px;
+  #menu { display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); -webkit-overflow-scrolling: touch;
     background: radial-gradient(ellipse at 75% 0%, rgba(255,170,90,.35), transparent 55%), radial-gradient(ellipse at 10% 100%, rgba(0,163,224,.25), transparent 50%), linear-gradient(180deg, #1b2a40, #06090d); }
-  .menuBox { width: min(1040px, 100%); }
+  .menuBox { width: min(1040px, 100%); margin: auto; }
   h1 { margin: 0; font-size: clamp(30px, 4.5vw, 54px); letter-spacing: .5px; }
   h1 .dev { color: #ffd27a; margin-left: 12px; font-size: .75em; }
   .sub { color: var(--mut); margin: 8px 0 22px; font-size: 15px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; }
   .card { background: rgba(16,22,30,.82); border: 2px solid #223041; border-radius: 16px; padding: 16px 18px; cursor: pointer; transition: transform .15s, border-color .15s; }
   .card:hover { transform: translateY(-2px); }
   .card.sel { border-color: var(--lc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc) 30%, transparent); }
   .card .t { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
   .card .t i { width: 16px; height: 16px; border-radius: 50%; background: var(--lc); display: inline-block; }
   .card p { margin: 8px 0 0; color: #c3ccd5; font-size: 14px; line-height: 1.45; }
-  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 18px; margin: 20px 0; background: rgba(16,22,30,.7); border-radius: 16px; padding: 18px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px 18px; margin: 20px 0; background: rgba(16,22,30,.7); border-radius: 16px; padding: 18px; }
   .opts label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--mut); }
   .opts label.chk { flex-direction: row; align-items: center; gap: 10px; color: var(--txt); font-size: 15px; }
   .row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
@@ -38,7 +42,7 @@
   kbd { background: #1d2733; border: 1px solid #344458; border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font-size: 12px; font-family: inherit; }
 
   /* loading */
-  #loading { display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: radial-gradient(ellipse at 50% 40%, #18263a, #030507 70%); }
+  #loading { display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #18263a, #030507 70%); }
   .barWrap { width: min(460px, 80vw); height: 6px; background: #1a2330; border-radius: 6px; overflow: hidden; }
   #loadBar { height: 100%; width: 0; background: linear-gradient(90deg, #00a3e0, #e5007d); transition: width .15s; }
   #loadTxt { color: var(--mut); font-size: 13px; }
@@ -93,15 +97,65 @@
   #hud.min #stripBox, #hud.min #hint, #hud.min #topR { display: none; }
   @media (max-width: 1100px) { #stripBox { display: none; } }
   #help { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
-  #help .glass { padding: 24px 30px; max-width: 720px; line-height: 1.9; font-size: 14px; }
+  #help .glass { padding: 24px 30px; max-width: min(720px, 94vw); max-height: 92vh; overflow-y: auto; line-height: 1.9; font-size: 14px; }
   #help table td:first-child { padding-right: 18px; white-space: nowrap; }
   #pause { position: fixed; inset: 0; z-index: 25; display: none; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; background: rgba(0,0,0,.35); pointer-events: none; }
   #results { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
-  .resBox { background: #0f151c; border-radius: 18px; padding: 26px 32px; max-height: 86vh; overflow: auto; min-width: 520px; }
+  .resBox { background: #0f151c; border-radius: 18px; padding: 26px 32px; max-height: 86vh; overflow: auto; min-width: min(520px, 92vw); max-width: 96vw; }
   .resBox .big { font-size: 56px; font-weight: 800; color: var(--ok); } .resBox small { font-size: 18px; color: var(--mut); }
   .resBox table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 14px; }
   .resBox td, .resBox th { padding: 5px 8px; border-bottom: 1px solid #1f2a36; text-align: left; } .resBox tr.bad { color: #ff8a7d; }
   #err { color: #ff8a7d; max-width: 640px; text-align: center; }
+  /* touch screens: the keyboard hints swap for on-screen controls */
+  .touchOnly { display: none; }
+  html.touch .touchOnly { display: revert; }
+  html.touch .keyOnly, html.touch #hint { display: none; }
+  #touch { display: none; }
+  html.touch #touch { display: block; }
+  #touch button { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    padding: 0; border-radius: 14px; background: rgba(12,16,22,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px); color: #fff; font-weight: 700; font-size: 13px; transition: transform .06s; }
+  #touch button.dn { transform: scale(.93); background: rgba(255,255,255,.24); }
+  #touch small { font-size: 9px; font-weight: 600; letter-spacing: .6px; opacity: .8; }
+  #tcL { position: absolute; width: 224px; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+  .tsm { display: flex; gap: 6px; }
+  .tsm button { width: 40px; height: 36px; border-radius: 10px !important; font-size: 11px !important; }
+  .tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tgrid button { height: 58px; }
+  #tb-ato.on { background: #8fdcff; color: #000; }
+  #tb-door.on { background: var(--warn); color: #000; }
+  #tcR { position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  #tcR .big { width: 86px; height: 82px; font-size: 26px; }
+  #tcR .pw { border-color: rgba(53,208,127,.7); } #tcR .br { border-color: rgba(255,106,90,.7); }
+  #tcR .mid { width: 86px; height: 34px; font-size: 11px; }
+  #tb-eb { width: 70px; height: 42px; border-radius: 21px !important; background: rgba(170,22,16,.88) !important; font-size: 11px !important; }
+  #tb-eb.reset { background: var(--warn) !important; color: #000; }
+  html.touch .inds { display: none; }
+  #rotate { display: none; position: absolute; left: 50%; top: 42%; transform: translateX(-50%); padding: 10px 16px; font-size: 14px; white-space: nowrap; }
+  @media (orientation: portrait) {
+    html.touch #rotate { display: block; }
+    html.touch #speedPanel { bottom: calc(286px + env(safe-area-inset-bottom)); }
+    html.touch #rotate { top: 30%; }
+    html.touch #toasts { top: calc(96px + env(safe-area-inset-top)); width: 92vw; }
+  }
+  /* small screens (phones, small tablets) */
+  @media (max-height: 540px), (max-width: 760px) {
+    #topL { min-width: 0; top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); padding: 6px 10px; max-width: 46vw; }
+    #lineBadge { font-size: 11px; } #nextLbl { margin-top: 3px; font-size: 9px; }
+    #nextEn { font-size: 16px; } #nextMr { font-size: 14px; } #nextDist { font-size: 18px; }
+    #topR { top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); padding: 6px 10px; }
+    #clock { font-size: 17px; } #sched { font-size: 11px; } #weatherLbl { display: none; }
+    #speedPanel { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 6px 12px; gap: 12px; }
+    #speedBig { font-size: 34px; min-width: 54px; } #limBig { font-size: 16px; } #notch { font-size: 18px; min-width: 44px; } .nbWrap { width: 80px; }
+    #toasts { top: calc(8px + env(safe-area-inset-top)); width: min(420px, 56vw); } .toast { font-size: 12px; padding: 6px 10px; }
+    #stopRep { padding: 10px 16px; } .sr1 { font-size: 18px; } .sr3 { font-size: 22px; }
+    h1 { font-size: 28px; } .sub { margin: 4px 0 12px; font-size: 13px; }
+    .cards { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+    .card { padding: 9px 12px; } .card .t { font-size: 16px; } .card p { font-size: 12px; line-height: 1.35; margin-top: 4px; }
+    .opts select { padding: 6px 8px; } button.primary { font-size: 16px; padding: 11px 30px; }
+    .opts { margin: 12px 0; padding: 12px; gap: 10px 14px; }
+    #help .glass { padding: 16px 18px; line-height: 1.6; font-size: 13px; }
+    .resBox { padding: 16px 18px; } .resBox .big { font-size: 40px; }
+  }
 </style>
 </head>
 <body>
@@ -124,7 +178,12 @@
       <label class="chk"><input type="checkbox" id="optVoice" checked> Station announcements</label>
     </div>
     <div class="row"><button class="primary" id="startBtn">Start driving ▸</button><span class="small" id="gpuInfo"></span></div>
-    <div class="note">
+    <div class="note touchOnly">
+      Hold <b>POWER ▲</b> / <b>BRAKE ▼</b> (right side) to move the controller · <b>DOORS</b>, <b>ATO</b> and <b>HORN</b> on the left · <b>EMERG</b> brake (tap again to reset) ·
+      drag to look around · pinch to zoom · double-tap to reset the view · <b>CAM</b> switches cameras. Best in landscape.<br>
+      Stop the front of the train at the yellow <b>3 STOP</b> board. Doors release only within ±1.2 m of the mark. Platforms are on the <b>left</b>.
+    </div>
+    <div class="note keyOnly">
       <kbd>W</kbd>/<kbd>S</kbd> power / brake notches · <kbd>O</kbd> open doors (left) · <kbd>X</kbd> close doors · <kbd>A</kbd> ATO autopilot · <kbd>E</kbd> emergency brake · <kbd>Q</kbd> reset EB ·
       <kbd>Space</kbd> horn · <kbd>1</kbd>–<kbd>5</kbd> cameras · drag mouse to look · <kbd>T</kbd> time of day · <kbd>N</kbd> weather · <kbd>H</kbd> help<br>
       Stop the front of the train at the yellow <b>3 STOP</b> board. Doors release only within ±1.2 m of the mark. Platforms are on the <b>left</b>.
@@ -158,10 +217,38 @@
     <div class="inds"><span class="ind" id="ind-ato">ATO</span><span class="ind" id="ind-door">DOORS</span><span class="ind" id="ind-ovs">OVERSPEED</span><span class="ind" id="ind-eb">EB</span></div>
   </div>
   <div id="hint" class="glass"><kbd>W</kbd>/<kbd>S</kbd> notch · <kbd>O</kbd>/<kbd>X</kbd> doors · <kbd>A</kbd> ATO · <kbd>1-5</kbd> camera · <kbd>H</kbd> help</div>
+  <div id="rotate" class="glass">↻ Turn your phone sideways for the best view</div>
+  <div id="touch">
+    <div id="tcL">
+      <div class="tsm"><button data-k="Cam">CAM</button><button data-k="KeyT">TIME</button><button data-k="KeyN">SKY</button><button data-k="KeyH">?</button><button data-k="KeyP">❚❚</button></div>
+      <div class="tgrid">
+        <button data-k="KeyO" id="tb-door">◂ OPEN<small>DOORS</small></button>
+        <button data-k="KeyX">CLOSE<small>DOORS</small></button>
+        <button data-k="KeyA" id="tb-ato">ATO<small>AUTOPILOT</small></button>
+        <button data-k="Space" data-hold>HORN</button>
+      </div>
+    </div>
+    <div id="tcR">
+      <button data-k="KeyE" id="tb-eb">EMERG</button>
+      <button data-k="KeyW" data-rep class="big pw">▲<small>POWER</small></button>
+      <button data-k="KeyC" class="mid">COAST</button>
+      <button data-k="KeyS" data-rep class="big br">▼<small>BRAKE</small></button>
+    </div>
+  </div>
 </div>
-<div id="help"><div class="glass">
+<div id="help" onclick="if (event.target === this) this.style.display = 'none'"><div class="glass">
   <h2 style="margin-top:0">Driving the Pune Metro</h2>
-  <table>
+  <table class="touchOnly">
+    <tr><td><b>▲ POWER</b> / <b>▼ BRAKE</b></td><td>Hold to move the controller towards power (P1…P4) or brake (B1…B7)</td></tr>
+    <tr><td><b>COAST</b></td><td>Neutral</td></tr>
+    <tr><td><b>ATO</b></td><td>The train drives and stops itself, departs on time</td></tr>
+    <tr><td><b>OPEN</b> · <b>CLOSE</b></td><td>Doors (left side) at the stop mark</td></tr>
+    <tr><td><b>EMERG</b></td><td>Emergency brake; tap <b>RESET</b> at standstill to release it</td></tr>
+    <tr><td><b>HORN</b></td><td>Hold to sound</td></tr>
+    <tr><td><b>CAM</b> · <b>TIME</b> · <b>SKY</b> · <b>❚❚</b></td><td>Next camera · time of day · weather · pause</td></tr>
+    <tr><td>Drag · pinch · double-tap</td><td>Look around · zoom · reset the view</td></tr>
+  </table>
+  <table class="keyOnly">
     <tr><td><kbd>W</kbd> / <kbd>↑</kbd></td><td>Master controller towards power (P1…P4)</td></tr>
     <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Towards brake (B1…B7, then EB)</td></tr>
     <tr><td><kbd>C</kbd></td><td>Coast (neutral)</td></tr>

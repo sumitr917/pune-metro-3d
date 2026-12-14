@@ -2,7 +2,7 @@
 
 A realistic 3D train-driving simulator of Pune Metro, built with three.js (WebGL 2).
 
-**▶ Play in your browser: https://sumitr917.github.io/pune-metro-3d/** (Chrome or Edge on a laptop or desktop; choose Low quality on integrated graphics)
+**▶ Play in your browser: https://sumitr917.github.io/pune-metro-3d/** (Chrome or Edge on a laptop or desktop, or a phone or tablet held sideways; choose Low quality on integrated graphics)
 
 ![Aerial view along the Mutha riverside](docs/screenshots/1-aerial-mutha-riverside.jpg)
 
@@ -66,6 +66,18 @@ Station lists are as of December 2026.
 | T, [ and ] | Jump to the next time-of-day preset / shift the clock back or forward 30 min |
 | N | Cycle weather (clear / haze / monsoon) |
 | Tab | Compact HUD (station list is hidden on narrow windows) · H help · M mute · P / Esc pause |
+
+**Phones and tablets:** on-screen controls appear automatically on a touch screen.
+
+| Touch | Action |
+|---|---|
+| ▲ POWER / ▼ BRAKE (right) | Tap to move one notch, hold to keep moving · COAST for neutral |
+| EMERG | Emergency brake; it turns into RESET while the brake is on |
+| OPEN / CLOSE, ATO, HORN (left) | Doors, automatic driving, horn (hold) |
+| CAM · TIME · SKY · ? · ❚❚ | Next camera · time of day · weather · help · pause |
+| Drag · pinch · double-tap | Look around · zoom · reset the view |
+
+Low quality is selected by default on touch screens. Android Chrome goes fullscreen and locks to landscape when you start; on iPhone, turn the phone sideways. Add `#touch` to the URL to try the touch layout on a desktop.
 
 **How to drive:**
 1. Wait for the departure time, then notch up.

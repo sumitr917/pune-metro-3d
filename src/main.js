@@ -21,6 +21,9 @@ import { clamp, lerp, fmtTime } from './core/util.js';
 
 const $ = (id) => document.getElementById(id);
 const S = { line: 'aqua', dir: 0 };
+// touch screen (phones, tablets); '#touch' in the URL forces the touch layout for testing on a desktop
+const TOUCH = matchMedia('(pointer: coarse)').matches || /[#,]touch\b/.test(location.hash);
+document.documentElement.classList.toggle('touch', TOUCH);
 
 // ------------------------------------------------------------------ menu
 function gpuName() {
@@ -48,9 +51,18 @@ function setupMenu() {
   fillDir();
   const g = gpuName();
   const weak = /intel|iris|uhd|hd graphics|mali|adreno|apple m1/i.test(g);
-  $('optQ').innerHTML = Object.entries(QUALITY).map(([k, q]) => `<option value="${k}" ${k === (weak ? 'medium' : 'high') ? 'selected' : ''}>${q.label}</option>`).join('');
+  const def = TOUCH ? 'low' : weak ? 'medium' : 'high';
+  $('optQ').innerHTML = Object.entries(QUALITY).map(([k, q]) => `<option value="${k}" ${k === def ? 'selected' : ''}>${q.label}</option>`).join('');
   $('gpuInfo').textContent = g ? `GPU: ${g.replace(/ANGLE \(|\)$/g, '')}` : '';
-  $('startBtn').onclick = () => start({
+  $('startBtn').onclick = () => {
+    // phones: go fullscreen and hold landscape where the browser allows it (Android Chrome; iOS ignores this)
+    if (TOUCH) {
+      const d = document.documentElement;
+      Promise.resolve(d.requestFullscreen?.({ navigationUI: 'hide' })).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    }
+    startGame();
+  };
+  const startGame = () => start({
     line: LINES[S.line], reversed: $('optDir').value === '1', hour: parseFloat($('optTime').value), weather: $('optWeather').value,
     q: $('optQ').value, ato: $('optAto').checked, voice: $('optVoice').checked,
   });
@@ -152,7 +164,7 @@ async function start(o) {
     hud.show(true);
     setupInput();
     train.setCabView(true);
-    hud.toast(o.ato ? 'ATO engaged – the train will depart on schedule.' : 'Release the brake: press W for power. Drive to the next station.', 'info', 7000);
+    hud.toast(o.ato ? 'ATO engaged – the train will depart on schedule.' : TOUCH ? 'Release the brake: hold POWER ▲. Drive to the next station.' : 'Release the brake: press W for power. Drive to the next station.', 'info', 7000);
     R.r.setAnimationLoop(loop);
   } catch (e) {
     console.error(e);
@@ -162,25 +174,35 @@ async function start(o) {
 
 // ------------------------------------------------------------------ input
 function setupInput() {
-  const k = G.keys, P = () => G.game.phys;
+  const k = G.keys;
   addEventListener('keydown', (e) => {
     if (e.repeat && !['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'].includes(e.code)) return;
-    G.audio.init(); G.audio.resume();
     k[e.code] = true;
-    const ph = P();
-    switch (e.code) {
-      case 'KeyW': case 'ArrowUp': if (!e.repeat || (G._rep = (G._rep || 0) + 1) % 4 === 0) { ph.setNotch(ph.notch === -8 ? -7 : ph.notch + 1); } e.preventDefault(); break;
-      case 'KeyS': case 'ArrowDown': if (!e.repeat || (G._rep = (G._rep || 0) + 1) % 4 === 0) ph.setNotch(ph.notch - 1); e.preventDefault(); break;
+    if (act(e.code, e.repeat)) e.preventDefault();
+  });
+  addEventListener('keyup', (e) => { k[e.code] = false; if (e.code === 'Space') G.game.horn = false; G._rep = 0; });
+  setupMouse();
+  setupTouch();
+}
+
+// one action per key; the touch buttons call the same codes
+function act(code, repeat = false) {
+  G.audio.init(); G.audio.resume();
+  const ph = G.game.phys;
+  {
+    switch (code) {
+      case 'KeyW': case 'ArrowUp': if (!repeat || (G._rep = (G._rep || 0) + 1) % 4 === 0) { ph.setNotch(ph.notch === -8 ? -7 : ph.notch + 1); } return true;
+      case 'KeyS': case 'ArrowDown': if (!repeat || (G._rep = (G._rep || 0) + 1) % 4 === 0) ph.setNotch(ph.notch - 1); return true;
       case 'KeyC': ph.setNotch(0); break;
       case 'KeyE': ph.setNotch(-8); ph.emergency('Driver emergency brake'); break;
       case 'KeyQ': ph.resetEB(); break;
       case 'KeyA':
-        if (ph.eb) { G.hud.toast('Reset the emergency brake first (Q)', 'warn'); break; }
+        if (ph.eb) { G.hud.toast(TOUCH ? 'Reset the emergency brake first (RESET button)' : 'Reset the emergency brake first (Q)', 'warn'); break; }
         ph.ato = !ph.ato; ph.notch = 0;
         G.hud.toast(ph.ato ? 'ATO engaged' : 'ATO off – manual driving (ATP supervised)', 'info'); break;
       case 'KeyO': ph.openDoors('L'); break;
       case 'KeyX': ph.closeDoors(); break;
-      case 'Space': G.game.horn = true; e.preventDefault(); break;
+      case 'Space': G.game.horn = true; return true;
       case 'Digit1': setCam('cab'); break;
       case 'Digit2': setCam('chase'); break;
       case 'Digit3': setCam('orbit'); break;
@@ -201,12 +223,16 @@ function setupInput() {
         G.hud.toast(`Weather: ${G.atm.weather}`, 'info', 2000); break;
       }
       case 'KeyH': { const h = $('help'); h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; break; }
-      case 'Tab': G.hud.toggle(); e.preventDefault(); break;
+      case 'Tab': G.hud.toggle(); return true;
+      case 'Cam': { const m = ['cab', 'chase', 'orbit', 'track', 'platform']; setCam(m[(m.indexOf(G.cam.mode) + 1) % m.length]); break; }
       case 'KeyM': G.audio.setMuted(!G.audio.muted); break;
       case 'KeyP': case 'Escape': G.paused = !G.paused; $('pause').style.display = G.paused ? 'flex' : 'none'; break;
     }
-  });
-  addEventListener('keyup', (e) => { k[e.code] = false; if (e.code === 'Space') G.game.horn = false; G._rep = 0; });
+  }
+  return false;
+}
+
+function setupMouse() {
   const cv = G.R.r.domElement;
   let drag = false, lx = 0, ly = 0;
   cv.addEventListener('mousedown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; G.audio.init(); G.audio.resume(); });
@@ -214,16 +240,77 @@ function setupInput() {
   addEventListener('mousemove', (e) => {
     if (!drag) return;
     const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
-    const c = G.cam;
-    if (c.mode === 'cab') { c.yaw = clamp(c.yaw - dx * 0.004, -2.2, 2.2); c.pitch = clamp(c.pitch - dy * 0.004, -0.9, 0.6); }
-    else { c.oy -= dx * 0.006; c.op = clamp(c.op + dy * 0.004, -0.05, 1.45); }
+    look(dx, dy);
   });
-  cv.addEventListener('wheel', (e) => {
-    const c = G.cam;
-    if (c.mode === 'cab') c.fov = clamp(c.fov + Math.sign(e.deltaY) * 4, 30, 80);
-    else c.dist = clamp(c.dist * (e.deltaY > 0 ? 1.12 : 0.89), 8, 400);
-  }, { passive: true });
-  cv.addEventListener('dblclick', () => { G.cam.yaw = 0; G.cam.pitch = -0.06; });
+  cv.addEventListener('wheel', (e) => zoom(e.deltaY > 0 ? 1.12 : 0.89), { passive: true });
+  cv.addEventListener('dblclick', resetLook);
+}
+function look(dx, dy) {
+  const c = G.cam;
+  if (c.mode === 'cab') { c.yaw = clamp(c.yaw - dx * 0.004, -2.2, 2.2); c.pitch = clamp(c.pitch - dy * 0.004, -0.9, 0.6); }
+  else { c.oy -= dx * 0.006; c.op = clamp(c.op + dy * 0.004, -0.05, 1.45); }
+}
+// f > 1 zooms out
+function zoom(f) {
+  const c = G.cam;
+  if (c.mode === 'cab') c.fov = clamp(c.fov * Math.pow(f, 1.1), 30, 80);
+  else c.dist = clamp(c.dist * f, 8, 400);
+}
+function resetLook() { G.cam.yaw = 0; G.cam.pitch = -0.06; }
+
+// ------------------------------------------------------------------ touch
+// on-screen driver controls (shown on touch screens) + one-finger look, pinch zoom, double-tap to reset
+function setupTouch() {
+  for (const b of document.querySelectorAll('#touch [data-k]')) {
+    const code = b.dataset.k, hold = b.hasAttribute('data-hold'), rep = b.hasAttribute('data-rep');
+    let t1 = 0, t2 = 0;
+    const up = () => {
+      clearTimeout(t1); clearInterval(t2); b.classList.remove('dn');
+      if (hold && code === 'Space') G.game.horn = false;
+    };
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { /* synthetic or already released */ } b.classList.add('dn');
+      navigator.vibrate?.(8);
+      // the emergency button turns into "reset" while the emergency brake is on
+      const c = code === 'KeyE' && G.game.phys.eb ? 'KeyQ' : code;
+      act(c);
+      if (rep) t1 = setTimeout(() => { t2 = setInterval(() => act(c), 140); }, 380);
+    });
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  const cv = G.R.r.domElement;
+  let pts = new Map(), pinch = 0, lastTap = 0, tapX = 0, tapY = 0, moved = 0;
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  cv.addEventListener('touchstart', (e) => {
+    e.preventDefault(); G.audio.init(); G.audio.resume();
+    for (const t of e.changedTouches) pts.set(t.identifier, { x: t.clientX, y: t.clientY });
+    if (pts.size === 2) pinch = dist();
+    if (pts.size === 1) { moved = 0; tapX = e.changedTouches[0].clientX; tapY = e.changedTouches[0].clientY; }
+  }, { passive: false });
+  cv.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (pts.size === 1) {
+      const t = e.changedTouches[0], p = pts.get(t.identifier);
+      if (!p) return;
+      const dx = t.clientX - p.x, dy = t.clientY - p.y;
+      moved += Math.abs(dx) + Math.abs(dy);
+      look(dx * 1.4, dy * 1.4);
+    }
+    for (const t of e.changedTouches) if (pts.has(t.identifier)) pts.set(t.identifier, { x: t.clientX, y: t.clientY });
+    if (pts.size === 2) { const d = dist(); if (pinch > 0 && d > 0) zoom(pinch / d); pinch = d; }
+  }, { passive: false });
+  const end = (e) => {
+    for (const t of e.changedTouches) pts.delete(t.identifier);
+    if (pts.size < 2) pinch = 0;
+    if (e.type === 'touchend' && pts.size === 0 && moved < 12) {
+      const now = performance.now(), t = e.changedTouches[0];
+      if (now - lastTap < 320 && Math.hypot(t.clientX - tapX, t.clientY - tapY) < 40) { resetLook(); lastTap = 0; } else lastTap = now;
+    }
+  };
+  cv.addEventListener('touchend', end);
+  cv.addEventListener('touchcancel', end);
 }
 function setCam(m) {
   const c = G.cam;
