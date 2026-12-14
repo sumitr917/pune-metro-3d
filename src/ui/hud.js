@@ -112,7 +112,7 @@ export class HUD {
       <div class="big">${game.score} <small>points</small></div>
       <p>${stops.length} station stops · average stop accuracy ${Math.round(avgErr * 100)} cm · energy ${game.phys.energy.toFixed(1)} kWh</p>
       <table><tr><th>Station</th><th>Stop error</th><th>Timetable</th><th>Points</th></tr>${rows}</table>
-      <button class="primary" onclick="location.reload()">Back to menu</button></div>`;
+      <div class="row" style="justify-content:center"><button class="primary" onclick="pm3dRestart()">↻ Drive again</button><button onclick="pm3dMenu()">⌂ Back to menu</button></div></div>`;
     el.style.display = 'flex';
   }
 }

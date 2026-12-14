@@ -94,12 +94,24 @@
   #stopRep.on { opacity: 1; transform: translate(-50%, 0); }
   .sr1 { font-size: 24px; font-weight: 700; } .sr1 .dev { color: #ffd27a; } .sr2 { color: #c8d2dc; margin: 6px 0; } .sr3 { font-size: 30px; font-weight: 800; color: var(--ok); }
   #hint { position: absolute; bottom: 16px; left: 14px; font-size: 12px; color: #b5c1cc; padding: 8px 12px; line-height: 1.7; }
-  #hud.min #stripBox, #hud.min #hint, #hud.min #topR { display: none; }
+  #hud.min #stripBox, #hud.min #hint, #hud.min #topR > :not(.clockRow) { display: none; }
   @media (max-width: 1100px) { #stripBox { display: none; } }
   #help { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
   #help .glass { padding: 24px 30px; max-width: min(720px, 94vw); max-height: 92vh; overflow-y: auto; line-height: 1.9; font-size: 14px; }
   #help table td:first-child { padding-right: 18px; white-space: nowrap; }
-  #pause { position: fixed; inset: 0; z-index: 25; display: none; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; background: rgba(0,0,0,.35); pointer-events: none; }
+  #pause { position: fixed; inset: 0; z-index: 25; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.5); backdrop-filter: blur(3px); padding: 12px; }
+  .pbox { width: min(380px, 92vw); max-height: 94vh; overflow-y: auto; padding: 20px 22px; text-align: center; background: rgba(12,16,22,.9); }
+  .pbox h2 { margin: 0 0 4px; font-size: 26px; letter-spacing: 1px; }
+  #pauseInfo { margin-bottom: 14px; line-height: 1.5; }
+  .pbtns { display: flex; flex-direction: column; gap: 8px; }
+  .pbtns button { width: 100%; padding: 12px 16px; font-size: 15px; font-weight: 600; }
+  .pbtns button.primary { padding: 13px 16px; font-size: 17px; }
+  .pbtns button.danger { background: #8a1c14; }
+  .pbtns .pair { display: flex; gap: 8px; } .pbtns .pair button { flex: 1; }
+  #pConfirm p { margin: 4px 0 12px; color: #d5dde5; line-height: 1.5; }
+  #pauseBtn { pointer-events: auto; padding: 4px 10px; font-size: 13px; border-radius: 8px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); -webkit-tap-highlight-color: transparent; }
+  #topR .clockRow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  @media (max-height: 540px), (max-width: 760px) { .pbox { padding: 14px 16px; } .pbox h2 { font-size: 21px; } #pauseInfo { margin-bottom: 10px; } .pbtns button { padding: 9px 12px; font-size: 14px; } .pbtns button.primary { padding: 10px 12px; font-size: 16px; } }
   #results { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
   .resBox { background: #0f151c; border-radius: 18px; padding: 26px 32px; max-height: 86vh; overflow: auto; min-width: min(520px, 92vw); max-width: 96vw; }
   .resBox .big { font-size: 56px; font-weight: 800; color: var(--ok); } .resBox small { font-size: 18px; color: var(--mut); }
@@ -118,7 +130,7 @@
   #touch small { font-size: 9px; font-weight: 600; letter-spacing: .6px; opacity: .8; }
   #tcL { position: absolute; width: 224px; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
   .tsm { display: flex; gap: 6px; }
-  .tsm button { width: 40px; height: 36px; border-radius: 10px !important; font-size: 11px !important; }
+  .tsm button { flex: 1; height: 36px; border-radius: 10px !important; font-size: 11px !important; }
   .tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .tgrid button { height: 58px; }
   #tb-ato.on { background: #8fdcff; color: #000; }
@@ -202,7 +214,7 @@
     <div id="nextDist">—</div>
   </div>
   <div id="topR" class="glass">
-    <div id="clock">--:--:--</div>
+    <div class="clockRow"><div id="clock">--:--:--</div><button id="pauseBtn" title="Pause (Esc)" aria-label="Pause">❚❚</button></div>
     <div style="margin:4px 0"><span id="sched">On time</span></div>
     <div class="small">Score <b id="score" style="color:#fff">0</b> · Passengers <b id="pax" style="color:#fff">0</b></div>
     <div class="small" id="weatherLbl"></div>
@@ -220,7 +232,7 @@
   <div id="rotate" class="glass">↻ Turn your phone sideways for the best view</div>
   <div id="touch">
     <div id="tcL">
-      <div class="tsm"><button data-k="Cam">CAM</button><button data-k="KeyT">TIME</button><button data-k="KeyN">SKY</button><button data-k="KeyH">?</button><button data-k="KeyP">❚❚</button></div>
+      <div class="tsm"><button data-k="Cam">CAM</button><button data-k="KeyT">TIME</button><button data-k="KeyN">SKY</button><button data-k="KeyH">?</button></div>
       <div class="tgrid">
         <button data-k="KeyO" id="tb-door">◂ OPEN<small>DOORS</small></button>
         <button data-k="KeyX">CLOSE<small>DOORS</small></button>
@@ -245,7 +257,8 @@
     <tr><td><b>OPEN</b> · <b>CLOSE</b></td><td>Doors (left side) at the stop mark</td></tr>
     <tr><td><b>EMERG</b></td><td>Emergency brake; tap <b>RESET</b> at standstill to release it</td></tr>
     <tr><td><b>HORN</b></td><td>Hold to sound</td></tr>
-    <tr><td><b>CAM</b> · <b>TIME</b> · <b>SKY</b> · <b>❚❚</b></td><td>Next camera · time of day · weather · pause</td></tr>
+    <tr><td><b>CAM</b> · <b>TIME</b> · <b>SKY</b></td><td>Next camera · time of day · weather</td></tr>
+    <tr><td><b>❚❚</b> (top right)</td><td>Pause menu: resume, restart, sound, back to menu</td></tr>
     <tr><td>Drag · pinch · double-tap</td><td>Look around · zoom · reset the view</td></tr>
   </table>
   <table class="keyOnly">
@@ -260,13 +273,28 @@
     <tr><td>Mouse drag / wheel</td><td>Look around / zoom (chase & orbit)</td></tr>
     <tr><td><kbd>T</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Cycle time of day · nudge time ±30 min</td></tr>
     <tr><td><kbd>N</kbd></td><td>Weather: clear / haze / monsoon</td></tr>
-    <tr><td><kbd>Tab</kbd> · <kbd>M</kbd> · <kbd>P</kbd></td><td>Minimal HUD · mute · pause</td></tr>
+    <tr><td><kbd>Tab</kbd> · <kbd>M</kbd> · <kbd>P</kbd></td><td>Minimal HUD · mute · pause menu (also <kbd>Esc</kbd> or the ❚❚ button)</td></tr>
   </table>
   <p class="small">The ATP (green arc on the cab screen) supervises your speed. Exceeding it triggers an emergency brake. Brake gently into stations: the yellow target marker on the DMI shows the braking curve to the stop board.</p>
   <p class="small">Unofficial fan-made simulator, not affiliated with or endorsed by Maha Metro, PMRDA or Pune IT City Metro. Line names, colours and station names are used only to depict the real network. Map data © OpenStreetMap contributors (ODbL).</p>
   <button onclick="document.getElementById('help').style.display='none'" style="pointer-events:auto">Close</button>
 </div></div>
-<div id="pause">PAUSED</div>
+<div id="pause"><div class="pbox glass">
+  <h2>Paused</h2>
+  <div class="small" id="pauseInfo"></div>
+  <div class="pbtns" id="pMain">
+    <button class="primary" data-p="resume">▶ Resume</button>
+    <button data-p="restart">↻ Restart journey</button>
+    <div class="pair"><button data-p="help">Controls</button><button data-p="sound" id="pSound">Sound: on</button></div>
+    <button data-p="menu">⌂ Back to menu</button>
+  </div>
+  <div class="pbtns" id="pConfirm" style="display:none">
+    <p id="pConfirmTxt"></p>
+    <button class="danger" id="pYes"></button>
+    <button data-p="cancel">Cancel</button>
+  </div>
+  <div class="small keyOnly" style="margin-top:12px">Esc or P to resume</div>
+</div></div>
 <div id="results"></div>
 
 <!--GAME_SCRIPT-->

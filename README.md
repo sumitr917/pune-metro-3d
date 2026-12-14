@@ -65,7 +65,8 @@ Station lists are as of December 2026.
 | Mouse drag / wheel | Look around / zoom |
 | T, [ and ] | Jump to the next time-of-day preset / shift the clock back or forward 30 min |
 | N | Cycle weather (clear / haze / monsoon) |
-| Tab | Compact HUD (station list is hidden on narrow windows) · H help · M mute · P / Esc pause |
+| Tab | Compact HUD (station list is hidden on narrow windows) · H help · M mute |
+| P / Esc or ❚❚ (top right) | Pause menu: resume, restart the journey, controls, sound on/off, back to menu |
 
 **Phones and tablets:** on-screen controls appear automatically on a touch screen.
 
@@ -74,7 +75,8 @@ Station lists are as of December 2026.
 | ▲ POWER / ▼ BRAKE (right) | Tap to move one notch, hold to keep moving · COAST for neutral |
 | EMERG | Emergency brake; it turns into RESET while the brake is on |
 | OPEN / CLOSE, ATO, HORN (left) | Doors, automatic driving, horn (hold) |
-| CAM · TIME · SKY · ? · ❚❚ | Next camera · time of day · weather · help · pause |
+| CAM · TIME · SKY · ? | Next camera · time of day · weather · help |
+| ❚❚ (top right) | Pause menu (the game also pauses by itself when you switch apps) |
 | Drag · pinch · double-tap | Look around · zoom · reset the view |
 
 Low quality is selected by default on touch screens. Android Chrome goes fullscreen and locks to landscape when you start; on iPhone, turn the phone sideways. Add `#touch` to the URL to try the touch layout on a desktop.

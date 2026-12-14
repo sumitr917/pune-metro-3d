@@ -113,6 +113,7 @@ _mc.port1.onmessage = () => { const r = _yq.shift(); r && r(); };
 export const frame = () => new Promise((r) => { _yq.push(r); _mc.port2.postMessage(0); });
 
 async function start(o) {
+  try { sessionStorage.setItem(LAST, JSON.stringify({ ...o, line: Object.keys(LINES).find((k) => LINES[k] === o.line) })); } catch (_) { /* storage blocked */ }
   $('menu').style.display = 'none';
   $('loading').style.display = 'flex';
   try {
@@ -183,11 +184,15 @@ function setupInput() {
   addEventListener('keyup', (e) => { k[e.code] = false; if (e.code === 'Space') G.game.horn = false; G._rep = 0; });
   setupMouse();
   setupTouch();
+  setupPause();
 }
 
 // one action per key; the touch buttons call the same codes
 function act(code, repeat = false) {
-  G.audio.init(); G.audio.resume();
+  if (finished()) return false;
+  // while paused only the pause, help and mute keys work
+  if (G.paused && !['KeyP', 'Escape', 'KeyH', 'KeyM'].includes(code)) return false;
+  if (!G.paused) { G.audio.init(); G.audio.resume(); }
   const ph = G.game.phys;
   {
     switch (code) {
@@ -225,11 +230,69 @@ function act(code, repeat = false) {
       case 'KeyH': { const h = $('help'); h.style.display = h.style.display === 'flex' ? 'none' : 'flex'; break; }
       case 'Tab': G.hud.toggle(); return true;
       case 'Cam': { const m = ['cab', 'chase', 'orbit', 'track', 'platform']; setCam(m[(m.indexOf(G.cam.mode) + 1) % m.length]); break; }
-      case 'KeyM': G.audio.setMuted(!G.audio.muted); break;
-      case 'KeyP': case 'Escape': G.paused = !G.paused; $('pause').style.display = G.paused ? 'flex' : 'none'; break;
+      case 'KeyM': G.audio.setMuted(!G.audio.muted); soundLabel(); if (!G.paused) G.hud.toast(G.audio.muted ? 'Sound off' : 'Sound on', 'info', 1200); break;
+      case 'KeyP': case 'Escape':
+        if ($('help').style.display === 'flex') { $('help').style.display = 'none'; break; }
+        if (G.paused && $('pConfirm').style.display !== 'none') { pauseView(false); break; }
+        setPaused(!G.paused); break;
     }
   }
   return false;
+}
+
+// ------------------------------------------------------------------ pause menu
+const LAST = 'pm3d.last', RESTART = 'pm3d.restart';
+const finished = () => $('results').style.display === 'flex';
+function setPaused(p) {
+  if (!G || p === G.paused || (p && finished())) return;
+  G.paused = p;
+  G.game.horn = false;
+  for (const k in G.keys) G.keys[k] = false;
+  const ctx = G.audio.ctx;
+  if (ctx) { if (p) ctx.suspend(); else ctx.resume(); }
+  if ('speechSynthesis' in window) { if (p) speechSynthesis.pause(); else speechSynthesis.resume(); }
+  if (p) {
+    const g = G.game, L = G.route.line || {}, nx = G.route.stations[g.stopIdx];
+    $('pauseInfo').innerHTML = `${L.number ? L.number + ' · ' + L.name : ''}${nx ? ` · station: <b style="color:#fff">${nx.en}</b>` : ''}<br>Score <b style="color:#fff">${g.score}</b> · ${fmtTime((g.clock / 3600 + G.timeOff) % 24).slice(0, 5)}`;
+    soundLabel(); pauseView(false);
+  }
+  $('pause').style.display = p ? 'flex' : 'none';
+}
+function soundLabel() { $('pSound').textContent = G.audio.muted ? 'Sound: off' : 'Sound: on'; }
+// false = the main buttons, otherwise ask to confirm leaving the run
+function pauseView(what) {
+  $('pMain').style.display = what ? 'none' : '';
+  $('pConfirm').style.display = what ? '' : 'none';
+  if (what) {
+    $('pConfirmTxt').textContent = what === 'menu' ? 'Leave this journey and go back to the menu? Your score so far will be lost.' : 'Start this journey again from the first station? Your score so far will be lost.';
+    $('pYes').textContent = what === 'menu' ? '⌂ Back to menu' : '↻ Restart';
+    $('pYes').onclick = what === 'menu' ? backToMenu : restartRun;
+  }
+}
+// leaving a run reloads the page: it frees the whole city from GPU memory in one go
+function reloadTo(hash) {
+  history.replaceState(null, '', location.pathname + location.search + hash);
+  location.reload();
+}
+function backToMenu() { reloadTo(/[#,]touch\b/.test(location.hash) ? '#touch' : ''); }
+function restartRun() { try { sessionStorage.setItem(RESTART, '1'); } catch (_) { /* storage blocked */ } backToMenu(); }
+window.pm3dMenu = backToMenu; window.pm3dRestart = restartRun;
+function setupPause() {
+  for (const b of document.querySelectorAll('#pause [data-p]')) {
+    b.onclick = () => {
+      switch (b.dataset.p) {
+        case 'resume': setPaused(false); break;
+        case 'restart': pauseView('restart'); break;
+        case 'menu': pauseView('menu'); break;
+        case 'cancel': pauseView(false); break;
+        case 'help': $('help').style.display = 'flex'; break;
+        case 'sound': G.audio.setMuted(!G.audio.muted); soundLabel(); break;
+      }
+    };
+  }
+  $('pauseBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); setPaused(true); });
+  // pause when the player switches app or tab (phone call, notification, alt-tab)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 }
 
 function setupMouse() {
@@ -470,6 +533,18 @@ function adaptResolution(dt) {
 }
 
 setupMenu();
+restoreMenu();
+function restoreMenu() {
+  let o = null, again = false;
+  try { o = JSON.parse(sessionStorage.getItem(LAST) || 'null'); again = sessionStorage.getItem(RESTART) === '1'; sessionStorage.removeItem(RESTART); } catch (_) { return; }
+  if (!o || !LINES[o.line]) return;
+  if (again && !location.hash.startsWith('#auto')) { start({ ...o, line: LINES[o.line] }); return; }
+  const card = [...$('lineCards').children][Object.keys(LINES).indexOf(o.line)];
+  card?.onclick();
+  $('optDir').value = o.reversed ? '1' : '0';
+  for (const [id, v] of [['optTime', String(o.hour)], ['optWeather', o.weather], ['optQ', o.q]]) if ([...$(id).options].some((x) => x.value === v)) $(id).value = v;
+  $('optAto').checked = !!o.ato; $('optVoice').checked = !!o.voice;
+}
 // quick start for testing: PuneMetro3D.html#auto[,q=low][,t=17.35][,w=monsoon][,ato]
 if (location.hash.startsWith('#auto')) {
   const h = Object.fromEntries(location.hash.slice(1).split(',').map((kv) => kv.split('=')));
