@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pune Metro 3D · पुणे मेट्रो</title>
+<style>
+  :root { --line: #00a3e0; --txt: #eef2f6; --mut: #93a1af; --ok: #35d07f; --warn: #ffb020; --bad: #ff4a3d; --glass: rgba(12,16,22,0.62); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--txt); font-family: 'Segoe UI', 'Nirmala UI', Arial, sans-serif; user-select: none; }
+  #app canvas { display: block; }
+  .dev { font-family: 'Nirmala UI', 'Mangal', sans-serif; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 18px; background: #24303c; color: var(--txt); }
+  button.primary { background: linear-gradient(135deg, #00a3e0, #6f3fb0 55%, #e5007d); font-weight: 700; font-size: 18px; padding: 14px 40px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  button:hover { filter: brightness(1.15); }
+  select { font: inherit; background: #10161d; color: var(--txt); border: 1px solid #2b3846; border-radius: 8px; padding: 8px 10px; width: 100%; }
+  .screen { position: fixed; inset: 0; display: none; z-index: 20; }
+
+  /* menu */
+  #menu { display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: 24px;
+    background: radial-gradient(ellipse at 75% 0%, rgba(255,170,90,.35), transparent 55%), radial-gradient(ellipse at 10% 100%, rgba(0,163,224,.25), transparent 50%), linear-gradient(180deg, #1b2a40, #06090d); }
+  .menuBox { width: min(1040px, 100%); }
+  h1 { margin: 0; font-size: clamp(30px, 4.5vw, 54px); letter-spacing: .5px; }
+  h1 .dev { color: #ffd27a; margin-left: 12px; font-size: .75em; }
+  .sub { color: var(--mut); margin: 8px 0 22px; font-size: 15px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: rgba(16,22,30,.82); border: 2px solid #223041; border-radius: 16px; padding: 16px 18px; cursor: pointer; transition: transform .15s, border-color .15s; }
+  .card:hover { transform: translateY(-2px); }
+  .card.sel { border-color: var(--lc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc) 30%, transparent); }
+  .card .t { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .card .t i { width: 16px; height: 16px; border-radius: 50%; background: var(--lc); display: inline-block; }
+  .card p { margin: 8px 0 0; color: #c3ccd5; font-size: 14px; line-height: 1.45; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 18px; margin: 20px 0; background: rgba(16,22,30,.7); border-radius: 16px; padding: 18px; }
+  .opts label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--mut); }
+  .opts label.chk { flex-direction: row; align-items: center; gap: 10px; color: var(--txt); font-size: 15px; }
+  .row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .note { color: var(--mut); font-size: 13px; line-height: 1.6; margin-top: 16px; }
+  kbd { background: #1d2733; border: 1px solid #344458; border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font-size: 12px; font-family: inherit; }
+
+  /* loading */
+  #loading { display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: radial-gradient(ellipse at 50% 40%, #18263a, #030507 70%); }
+  .barWrap { width: min(460px, 80vw); height: 6px; background: #1a2330; border-radius: 6px; overflow: hidden; }
+  #loadBar { height: 100%; width: 0; background: linear-gradient(90deg, #00a3e0, #e5007d); transition: width .15s; }
+  #loadTxt { color: var(--mut); font-size: 13px; }
+
+  /* HUD */
+  #hud { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .glass { background: var(--glass); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; backdrop-filter: blur(10px); }
+  #topL { position: absolute; top: 14px; left: 14px; padding: 10px 16px; min-width: 330px; }
+  #lineBadge { display: inline-block; padding: 2px 10px; border-radius: 6px; background: var(--line); font-weight: 700; font-size: 13px; }
+  #nextLbl { color: var(--mut); font-size: 11px; letter-spacing: 1px; margin-top: 8px; }
+  #nextEn { font-size: 22px; font-weight: 700; }
+  #nextMr { font-size: 18px; color: #ffd27a; }
+  #nextDist { font-size: 26px; font-weight: 800; color: #8fdcff; font-variant-numeric: tabular-nums; }
+  #topR { position: absolute; top: 14px; right: 14px; padding: 10px 16px; text-align: right; }
+  #clock { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #sched { font-size: 13px; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,.06); }
+  #sched.ok { color: var(--ok); } #sched.late { color: var(--bad); } #sched.early { color: #8fdcff; }
+  .small { color: var(--mut); font-size: 12px; }
+  #speedPanel { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 10px 22px; display: flex; gap: 22px; align-items: center; }
+  #speedPanel.warn { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn); }
+  #speedBig { font-size: 52px; font-weight: 800; min-width: 80px; text-align: right; font-variant-numeric: tabular-nums; line-height: 1; }
+  #limBig { font-size: 22px; font-weight: 700; color: #ffd23f; }
+  #notch { font-size: 26px; font-weight: 800; min-width: 70px; text-align: center; }
+  #notch.pw { color: var(--ok); } #notch.br { color: #ff7a6a; } #notch.ato { color: #8fdcff; }
+  .nbWrap { position: relative; width: 160px; height: 8px; background: rgba(255,255,255,.1); border-radius: 4px; margin-top: 6px; }
+  .nbWrap::after { content: ''; position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; background: #fff7; }
+  #notchBar { position: absolute; top: 0; height: 100%; border-radius: 4px; }
+  #notchBar.pw { background: var(--ok); } #notchBar.br { background: #ff6a5a; }
+  .inds { display: flex; gap: 6px; }
+  .ind { font-size: 11px; font-weight: 700; padding: 4px 7px; border-radius: 6px; background: rgba(255,255,255,.06); color: #6d7b89; }
+  .ind.on { color: #000; }
+  #ind-ato.on { background: #8fdcff; } #ind-eb.on { background: var(--bad); color: #fff; } #ind-door.on { background: var(--warn); } #ind-ovs.on { background: var(--warn); }
+  #stripBox { position: absolute; right: 14px; top: 110px; bottom: 120px; width: 250px; padding: 8px 6px; overflow: hidden; }
+  #strip { height: 100%; overflow-y: auto; scrollbar-width: none; }
+  .stn { display: flex; align-items: center; gap: 10px; padding: 5px 8px; font-size: 13px; position: relative; color: #cfd8e1; }
+  .stn .dot { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--line); background: #fff; flex: none; z-index: 1; }
+  .stn::before { content: ''; position: absolute; left: 13px; top: 0; bottom: 0; width: 3px; background: var(--line); opacity: .6; }
+  .stn .nm { flex: 1; display: flex; flex-direction: column; }
+  .stn small { color: #8b98a6; font-size: 11px; }
+  .stn .tt { color: #8b98a6; font-variant-numeric: tabular-nums; font-size: 12px; }
+  .stn.passed { opacity: .38; }
+  .stn.next { background: rgba(255,255,255,.08); border-radius: 8px; color: #fff; font-weight: 700; }
+  .stn.here { background: var(--line); border-radius: 8px; color: #fff; font-weight: 700; }
+  #toasts { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: min(520px, 50vw); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .toast { background: rgba(12,18,26,.88); border-left: 4px solid #8fdcff; padding: 9px 14px; border-radius: 8px; font-size: 14px; transition: opacity .6s, transform .6s; }
+  .toast.ok { border-color: var(--ok); } .toast.warn { border-color: var(--warn); } .toast.bad { border-color: var(--bad); background: rgba(70,12,10,.9); }
+  .toast.out { opacity: 0; transform: translateY(-10px); }
+  #stopRep { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -10px); padding: 18px 28px; text-align: center; opacity: 0; transition: .4s; }
+  #stopRep.on { opacity: 1; transform: translate(-50%, 0); }
+  .sr1 { font-size: 24px; font-weight: 700; } .sr1 .dev { color: #ffd27a; } .sr2 { color: #c8d2dc; margin: 6px 0; } .sr3 { font-size: 30px; font-weight: 800; color: var(--ok); }
+  #hint { position: absolute; bottom: 16px; left: 14px; font-size: 12px; color: #b5c1cc; padding: 8px 12px; line-height: 1.7; }
+  #hud.min #stripBox, #hud.min #hint, #hud.min #topR { display: none; }
+  @media (max-width: 1100px) { #stripBox { display: none; } }
+  #help { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+  #help .glass { padding: 24px 30px; max-width: 720px; line-height: 1.9; font-size: 14px; }
+  #help table td:first-child { padding-right: 18px; white-space: nowrap; }
+  #pause { position: fixed; inset: 0; z-index: 25; display: none; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; background: rgba(0,0,0,.35); pointer-events: none; }
+  #results { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+  .resBox { background: #0f151c; border-radius: 18px; padding: 26px 32px; max-height: 86vh; overflow: auto; min-width: 520px; }
+  .resBox .big { font-size: 56px; font-weight: 800; color: var(--ok); } .resBox small { font-size: 18px; color: var(--mut); }
+  .resBox table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 14px; }
+  .resBox td, .resBox th { padding: 5px 8px; border-bottom: 1px solid #1f2a36; text-align: left; } .resBox tr.bad { color: #ff8a7d; }
+  #err { color: #ff8a7d; max-width: 640px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="menu" class="screen">
+  <div class="menuBox">
+    <h1>Pune Metro 3D <span class="dev">पुणे मेट्रो</span></h1>
+    <div class="sub">Realistic driving simulator · elevated corridors over Pune's streets · runs fully offline</div>
+    <div class="cards" id="lineCards"></div>
+    <div class="opts">
+      <label>Direction<select id="optDir"></select></label>
+      <label>Time of day<select id="optTime">
+        <option value="7.4">Early morning (07:24)</option><option value="9.2" selected>Morning rush (09:12)</option>
+        <option value="13">Afternoon (13:00)</option><option value="17.35">Golden hour (17:21)</option>
+        <option value="18.3">Dusk (18:18)</option><option value="21">Night (21:00)</option></select></label>
+      <label>Weather<select id="optWeather"><option value="clear">Clear winter sky</option><option value="haze">Dusty haze</option><option value="monsoon">Monsoon rain</option></select></label>
+      <label>Graphics quality<select id="optQ"></select></label>
+      <label class="chk"><input type="checkbox" id="optAto"> Start with ATO (autopilot)</label>
+      <label class="chk"><input type="checkbox" id="optVoice" checked> Station announcements</label>
+    </div>
+    <div class="row"><button class="primary" id="startBtn">Start driving ▸</button><span class="small" id="gpuInfo"></span></div>
+    <div class="note">
+      <kbd>W</kbd>/<kbd>S</kbd> power / brake notches · <kbd>O</kbd> open doors (left) · <kbd>X</kbd> close doors · <kbd>A</kbd> ATO autopilot · <kbd>E</kbd> emergency brake · <kbd>Q</kbd> reset EB ·
+      <kbd>Space</kbd> horn · <kbd>1</kbd>–<kbd>5</kbd> cameras · drag mouse to look · <kbd>T</kbd> time of day · <kbd>N</kbd> weather · <kbd>H</kbd> help<br>
+      Stop the front of the train at the yellow <b>3 STOP</b> board. Doors release only within ±1.2 m of the mark. Platforms are on the <b>left</b>.
+    </div>
+    <div class="small" style="margin-top:10px;opacity:.75">Unofficial fan-made simulator · not affiliated with or endorsed by Maha Metro, PMRDA or Pune IT City Metro · Map data © OpenStreetMap contributors (ODbL)</div>
+  </div>
+</div>
+
+<div id="loading" class="screen"><div style="font-size:22px;font-weight:700">Building Pune…</div><div class="barWrap"><div id="loadBar"></div></div><div id="loadTxt">starting</div><div id="err"></div><div class="small" style="margin-top:14px;opacity:.7">Unofficial fan-made simulator · not affiliated with or endorsed by Maha Metro, PMRDA or Pune IT City Metro · Map data © OpenStreetMap contributors (ODbL)</div></div>
+
+<div id="hud">
+  <div id="topL" class="glass">
+    <span id="lineBadge"></span>
+    <div id="nextLbl">NEXT STATION</div>
+    <div class="row" style="gap:12px;align-items:baseline"><span id="nextEn">—</span><span id="nextMr" class="dev"></span></div>
+    <div id="nextDist">—</div>
+  </div>
+  <div id="topR" class="glass">
+    <div id="clock">--:--:--</div>
+    <div style="margin:4px 0"><span id="sched">On time</span></div>
+    <div class="small">Score <b id="score" style="color:#fff">0</b> · Passengers <b id="pax" style="color:#fff">0</b></div>
+    <div class="small" id="weatherLbl"></div>
+  </div>
+  <div id="stripBox" class="glass"><div id="strip"></div></div>
+  <div id="toasts"></div>
+  <div id="stopRep" class="glass"></div>
+  <div id="speedPanel" class="glass">
+    <div><div id="speedBig">0</div><div class="small" style="text-align:right">km/h</div></div>
+    <div><div class="small">PERMITTED</div><div id="limBig">0</div></div>
+    <div><div id="notch">B7</div><div class="nbWrap"><div id="notchBar"></div></div></div>
+    <div class="inds"><span class="ind" id="ind-ato">ATO</span><span class="ind" id="ind-door">DOORS</span><span class="ind" id="ind-ovs">OVERSPEED</span><span class="ind" id="ind-eb">EB</span></div>
+  </div>
+  <div id="hint" class="glass"><kbd>W</kbd>/<kbd>S</kbd> notch · <kbd>O</kbd>/<kbd>X</kbd> doors · <kbd>A</kbd> ATO · <kbd>1-5</kbd> camera · <kbd>H</kbd> help</div>
+</div>
+<div id="help"><div class="glass">
+  <h2 style="margin-top:0">Driving the Pune Metro</h2>
+  <table>
+    <tr><td><kbd>W</kbd> / <kbd>↑</kbd></td><td>Master controller towards power (P1…P4)</td></tr>
+    <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Towards brake (B1…B7, then EB)</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Coast (neutral)</td></tr>
+    <tr><td><kbd>A</kbd></td><td>Toggle ATO – the train drives and stops itself, departs on time</td></tr>
+    <tr><td><kbd>O</kbd> · <kbd>X</kbd></td><td>Open doors (left side) · close doors (chime)</td></tr>
+    <tr><td><kbd>E</kbd> · <kbd>Q</kbd></td><td>Emergency brake · reset emergency brake (at standstill)</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Horn</td></tr>
+    <tr><td><kbd>1</kbd>…<kbd>5</kbd></td><td>Cab · chase · orbit · trackside cinematic · platform camera</td></tr>
+    <tr><td>Mouse drag / wheel</td><td>Look around / zoom (chase & orbit)</td></tr>
+    <tr><td><kbd>T</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Cycle time of day · nudge time ±30 min</td></tr>
+    <tr><td><kbd>N</kbd></td><td>Weather: clear / haze / monsoon</td></tr>
+    <tr><td><kbd>Tab</kbd> · <kbd>M</kbd> · <kbd>P</kbd></td><td>Minimal HUD · mute · pause</td></tr>
+  </table>
+  <p class="small">The ATP (green arc on the cab screen) supervises your speed. Exceeding it triggers an emergency brake. Brake gently into stations: the yellow target marker on the DMI shows the braking curve to the stop board.</p>
+  <p class="small">Unofficial fan-made simulator, not affiliated with or endorsed by Maha Metro, PMRDA or Pune IT City Metro. Line names, colours and station names are used only to depict the real network. Map data © OpenStreetMap contributors (ODbL).</p>
+  <button onclick="document.getElementById('help').style.display='none'" style="pointer-events:auto">Close</button>
+</div></div>
+<div id="pause">PAUSED</div>
+<div id="results"></div>
+
+<!--GAME_SCRIPT-->
+</body>
+</html>
